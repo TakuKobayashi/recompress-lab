@@ -2,21 +2,41 @@
   "name": "recompress-lab",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
-    "format": "prettier --write \"packages/**/*.{ts,tsx,js,json,md}\"",
-    "format:check": "prettier --check \"packages/**/*.{ts,tsx,js,json,md}\"",
-    "build:docs": "npm run build:docs -w packages/frontend",
-    "dev": "npm run dev:worker",
-    "build": "npm run build -w packages/frontend && npm run build -w packages/worker",
-    "dev:worker": "npm run build -w packages/frontend && npm run dev -w packages/worker",
-    "dev:frontend": "npm run dev -w packages/frontend",
-    "deploy:worker": "npm run build && npm run deploy -w packages/worker",
-    "deploy:all": "npm run deploy:worker"
+    "dev": "npm run build:frontend && wrangler dev",
+    "dev:worker": "npm run dev",
+    "dev:frontend": "npm run build:docs && vite --port 3000",
+    "build": "npm run build:frontend && npm run typecheck",
+    "build:frontend": "npm run build:docs && vite build",
+    "build:docs": "redocly build-docs docs/swagger.yml --output public/api-reference.html --title \"Recompress Lab API Reference\"",
+    "typecheck": "tsc --noEmit",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:worker": "npm run deploy",
+    "build:lambda": "esbuild src/entrypoints/lambda.ts --bundle --platform=node --target=node22 --format=esm --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=dist/lambda/index.mjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" vite.config.ts wrangler.jsonc",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" vite.config.ts wrangler.jsonc"
   },
   "devDependencies": {
-    "prettier": "^3.5.3"
+    "@redocly/cli": "^2.84.0",
+    "@types/node": "^22.15.21",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^6.3.0",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.0",
+    "wrangler": "^4.14.4"
+  },
+  "type": "module",
+  "dependencies": {
+    "@hono/aws-lambda": "^1.0.2",
+    "@tanstack/react-router": "1.170.46",
+    "@tanstack/react-start": "1.170.0",
+    "hono": "^4.7.10",
+    "image-size": "^2.2.0",
+    "jimp": "^1.6.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
   }
 }

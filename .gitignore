@@ -7,8 +7,8 @@ node_modules/
 dist/
 build/
 .tanstack/
-packages/frontend/public/api-reference.html
-packages/frontend/src/routeTree.gen.ts
+/public/api-reference.html
+/src/frontend/routeTree.gen.ts
 
 # Cloudflare
 .wrangler/

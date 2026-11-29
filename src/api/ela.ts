@@ -1,16 +1,8 @@
 import { Buffer } from 'node:buffer';
-import decodeWebp, { init } from '@jsquash/webp/decode.js';
-import webpDecoder from '@jsquash/webp/codec/dec/webp_dec.wasm';
 import { Jimp } from 'jimp';
 import type { JimpInstance } from 'jimp';
 
-await init(webpDecoder);
-
-export async function readImage(input: ArrayBuffer, format: 'jpg' | 'png' | 'webp') {
-  if (format === 'webp') {
-    const { data, width, height } = await decodeWebp(input);
-    return { data: Buffer.from(data), width, height };
-  }
+export async function readImage(input: ArrayBuffer) {
   return (await Jimp.read(Buffer.from(input))).bitmap;
 }
 

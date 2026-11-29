@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import styles from './ElaAnalyzer.module.css';
 
-const imageTypes = 'image/jpeg,image/jpg,image/png,image/webp';
+const imageTypes = 'image/jpeg,image/jpg,image/png';
 const maxSize = 10 * 1024 * 1024;
 
 type AnalysisResponse = {
@@ -48,7 +48,7 @@ export default function ElaAnalyzer() {
     setFile(null);
     setResult(null);
     if (!imageTypes.split(',').includes(nextFile.type)) {
-      setError('JPEG、PNG、WebP の画像を選んでください。');
+      setError('JPEG または PNG の画像を選んでください。');
       return;
     }
     if (nextFile.size > maxSize) {
@@ -122,7 +122,7 @@ export default function ElaAnalyzer() {
           }}
         >
           <strong>ここに画像をドラッグ＆ドロップ</strong>
-          <p id="image-limits">JPEG・PNG・静止 WebP ／ 最大 10 MiB・200 万ピクセル</p>
+          <p id="image-limits">JPEG・PNG ／ 最大 10 MiB・200 万ピクセル</p>
           <label className={styles.choose}>
             画像を選択
             <input

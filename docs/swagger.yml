@@ -58,7 +58,7 @@ paths:
                 image:
                   type: string
                   format: binary
-                  description: JPEG または PNG。最大 10 MiB、幅×高さで最大 200 万ピクセル。
+                  description: JPEG または PNG。
                 quality:
                   type: integer
                   minimum: 1
@@ -105,12 +105,6 @@ paths:
                 $ref: '#/components/schemas/ElaResult'
         '400':
           description: マルチパート、パラメータ、または画像データが不正です。
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '413':
-          description: リクエスト、画像ファイル、またはピクセル数が上限を超えています。
           content:
             application/json:
               schema:

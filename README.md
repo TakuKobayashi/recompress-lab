@@ -17,11 +17,13 @@ npm run dev
 - [API リファレンス](http://localhost:8787/api-reference.html) は [OpenAPI 仕様](docs/swagger.yml) から生成します。
 - [稼働確認](http://localhost:8787/api/health) は JSON を返します。
 
-フロントエンドを編集しながら確認する場合は、Worker の起動中に別ターミナルで `npm run dev:frontend` を実行してください。Vite はポート 3000 で起動し、`/api/*` をポート 8787 の Worker に転送します。
+`npm run dev` は Vite と Wrangler を同時に起動します。ブラウザーでポート 8787 のデモを開いておくと、`src/frontend` の React コンポーネントや CSS の変更が保存時に反映されます。Vite は `/api/*` をポート 8788 のローカル Worker に転送します。
+
+本番と同じ Static Assets の配信をローカルで確認する場合は、`npm run dev:worker` を使い、[http://127.0.0.1:8788/](http://127.0.0.1:8788/) を開きます。
 
 ## API を呼び出す
 
-リクエストは `multipart/form-data` で、`image` に JPEG または PNG の画像ファイルを指定します。ファイルは 10 MiB 以下、幅×高さは 200 万ピクセル以下です。省略可能な `quality` は JPEG 再圧縮品質（1〜99、既定 75）、`scale` は差分の増幅係数（1〜50、既定 10）です。
+リクエストは `multipart/form-data` で、`image` に JPEG または PNG の画像ファイルを指定します。省略可能な `quality` は JPEG 再圧縮品質（1〜99、既定 75）、`scale` は差分の増幅係数（1〜50、既定 10）です。
 
 ```sh
 curl -F "image=@photo.jpg" -F "quality=75" -F "scale=10" "http://localhost:8787/api/ela" -o ela-result.png

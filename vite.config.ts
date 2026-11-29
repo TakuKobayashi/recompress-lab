@@ -11,8 +11,11 @@ export default defineConfig({
     react(),
   ],
   server: {
+    host: '127.0.0.1',
+    port: 8787,
+    strictPort: true,
     proxy: {
-      '/api/': 'http://127.0.0.1:8787',
+      '/api/': 'http://127.0.0.1:8788',
     },
   },
 });

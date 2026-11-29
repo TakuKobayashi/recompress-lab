@@ -1,0 +1,22 @@
+{
+  "name": "recompress-lab",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "format": "prettier --write \"packages/**/*.{ts,tsx,js,json,md}\"",
+    "format:check": "prettier --check \"packages/**/*.{ts,tsx,js,json,md}\"",
+    "build:docs": "npm run build:docs -w packages/frontend",
+    "dev": "npm run dev:worker",
+    "build": "npm run build -w packages/frontend && npm run build -w packages/worker",
+    "dev:worker": "npm run build -w packages/frontend && npm run dev -w packages/worker",
+    "dev:frontend": "npm run dev -w packages/frontend",
+    "deploy:worker": "npm run build && npm run deploy -w packages/worker",
+    "deploy:all": "npm run deploy:worker"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3"
+  }
+}

@@ -1,0 +1,121 @@
+.root {
+  min-height: 100vh;
+}
+
+.header {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.headerInner,
+.heroInner,
+.mainInner,
+.howtoInner,
+.apiInner {
+  max-width: 60rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+.headerInner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.logoBracket,
+.heroTitleAccent,
+.apiRefLink {
+  color: var(--cyan);
+}
+
+.navLink {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+
+.navLink:hover,
+.apiRefLink:hover {
+  color: var(--cyan);
+  text-decoration: underline;
+}
+
+.hero {
+  padding-block: clamp(2.5rem, 7vw, 5rem) clamp(1.75rem, 5vw, 3rem);
+  text-align: center;
+}
+
+.heroTitle {
+  font-size: clamp(2.25rem, 6vw, 4.75rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.heroDesc {
+  margin-top: 1rem;
+  color: var(--text-dim);
+}
+
+.main {
+  padding-bottom: 3rem;
+}
+
+.howto,
+.apiSection {
+  border-top: 1px solid var(--border);
+  padding-block: clamp(2rem, 5vw, 3rem);
+}
+
+.howto {
+  background: var(--bg-panel);
+}
+
+.sectionTitle {
+  margin-bottom: 1rem;
+  font-size: clamp(1.25rem, 4vw, 1.65rem);
+  line-height: 1.3;
+}
+
+.howto p {
+  max-width: 47rem;
+  margin-top: 0.65rem;
+  color: var(--text-dim);
+}
+
+.apiCard {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.apiCode,
+.apiRefLink {
+  display: block;
+  padding: 0.9rem 1rem;
+  font-size: 0.85rem;
+}
+
+.apiCode {
+  overflow-x: auto;
+  font-family: var(--font-mono);
+}
+
+.apiRefLink {
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+}

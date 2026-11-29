@@ -1,0 +1,49 @@
+:root {
+  color-scheme: dark;
+  --bg: #050810;
+  --bg-panel: #0a0f1e;
+  --bg-card: #0d1428;
+  --border: rgba(0, 229, 255, 0.17);
+  --border-bright: rgba(0, 229, 255, 0.48);
+  --cyan: #00e5ff;
+  --cyan-dim: rgba(0, 229, 255, 0.15);
+  --cyan-glow: rgba(0, 229, 255, 0.06);
+  --text: #e8eaf6;
+  --text-dim: #abb4cb;
+  --font-display: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --radius: 4px;
+  --radius-lg: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-display);
+  line-height: 1.6;
+}
+
+figure,
+h1,
+h2,
+p,
+pre {
+  margin: 0;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}

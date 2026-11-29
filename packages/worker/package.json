@@ -1,0 +1,24 @@
+{
+  "name": "@recompress-lab/worker",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\""
+  },
+  "dependencies": {
+    "@jsquash/webp": "^1.5.0",
+    "hono": "^4.7.10",
+    "image-size": "^2.2.0",
+    "jimp": "^1.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250525.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.14.4"
+  }
+}

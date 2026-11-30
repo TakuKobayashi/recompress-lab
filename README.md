@@ -52,7 +52,7 @@ npm run deploy:lambda
 
 `samconfig.yml` にスタック名とリージョンを、`template.yaml` に Lambda のメモリ・タイムアウト・認証を定義しています。既定では東京リージョンに 1,024 MiB、タイムアウト 60 秒の Lambda と Function URL を作ります。再実行すると同じスタックを更新します。SAM の出力にある `FunctionUrl` に `/api/ela` を付けて呼び出せます。
 
-既定の `AWS_IAM` では呼び出しに AWS 署名が必要です。誰でも呼べる公開 API にする場合は、`template.yaml` の `FunctionUrlConfig.AuthType` を `NONE` に変更してデプロイします。[Function URL の認証](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
+Function URL は `NONE` 認証で公開しているため、AWS 署名なしで呼び出せます。ベース URL を開くと `/api/health` に移動します。[Function URL の認証](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
 
 AWS SAM CLI 自体は無料です。Lambda Event Function の無料枠は月 100 万リクエストと 40 万 GB 秒です。枠はアカウント内の対象利用と共有されます。SAM が使う S3 の成果物保管、CloudWatch Logs、通信にはそれぞれの料金体系が適用されます。[Lambda の料金](https://aws.amazon.com/lambda/pricing/) · [S3 の料金](https://aws.amazon.com/s3/pricing/)
 

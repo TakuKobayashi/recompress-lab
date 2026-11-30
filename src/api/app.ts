@@ -11,7 +11,7 @@ function readParameter(formData: FormData, name: string, fallback: number, max: 
   return Math.min(max, Math.max(1, Number(value)));
 }
 
-export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda') {
+export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs') {
   const app = new Hono();
 
   app.use('/api/*', logger());

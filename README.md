@@ -2,7 +2,7 @@
 
 画像の Error Level Analysis（ELA）を試せるデモと API です。指定した品質で画像を JPEG に再圧縮し、元のピクセルとの差を増幅して表示します。差が大きい領域ほど明るく見えます。輪郭や質感、過去の再保存、透過も差分に影響するため、編集の有無はほかの証拠とあわせて判断してください。
 
-ルートの `package.json` に依存関係とコマンドをまとめています。Hono API と画像処理は `src/api`、デモ画面は `src/frontend`、各ランタイムの起動コードは `src/entrypoints` にあります。ELA の JPEG 再圧縮、画素差分、PNG 出力は Jimp で処理します。
+ルートの `package.json` に依存関係とコマンドをまとめています。Hono API は `src/api/app.ts`、Jimp を使う ELA 実装は `src/api/ela.ts` にあります。AWS Lambda・Node.js・Cloudflare Workers の起動コードは同じ API と画像処理を使います。デモ画面と外部クライアントの入口は `POST /api/ela` です。
 
 ## ローカルで試す
 
@@ -40,7 +40,7 @@ npm run deploy
 
 TanStack Start がビルド時にページをプリレンダリングします。`recompress-lab` Worker の Static Assets が `dist/client` の HTML、JavaScript、CSS、API リファレンスを配信します。同じ Worker の Hono が `/api/*` を処理します。デプロイには対象アカウントでの Wrangler の認証が必要です。
 
-画像のデコードと JPEG 再圧縮は CPU を使用します。本番環境では利用するプランの [Workers CPU 上限](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) に対し、想定する画像サイズでの処理時間を確認してください。
+Workers Free では、検証に使った画像で CPU 上限に達しました。大きな画像を扱う構成は下記の Node.js 版を使用します。[Workers の CPU 上限](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)
 
 ## 同じ API を AWS Lambda にデプロイ
 
@@ -52,4 +52,15 @@ Compress-Archive -LiteralPath dist/lambda/index.mjs -DestinationPath dist/lambda
 aws lambda update-function-code --function-name YOUR_FUNCTION_NAME --zip-file fileb://dist/lambda.zip
 ```
 
-Lambda 側では `/api/health` の `runtime` が `aws-lambda` になります。デモ画面と API リファレンスは Workers の Static Assets で配信します。Lambda へのアップロードには、関数に設定した HTTP エンドポイントのペイロード上限も適用されます。
+Lambda 側では `/api/health` の `runtime` が `aws-lambda` になります。通常の Lambda Event Function は同期呼び出しの入出力が各 6 MiB までです。Function URL のバイナリ入力は Base64 としてイベントに入るため、画像ファイル自体が 6 MiB 未満でも上限に達することがあります。メモリの設定を増やしても、入出力の上限は変わりません。[Lambda の上限](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) · [Function URL のイベント形式](https://docs.aws.amazon.com/lambda/latest/dg/urls-invocation.html)
+
+## 同じ画面と API を Cloud Run で実行
+
+`Dockerfile` は既存の画面をビルドし、同じコンテナから静的ファイルと `/api/ela` を配信します。Hono の Node.js エントリーポイントがホストから渡される `PORT` で待ち受けます。
+
+```sh
+docker build -t recompress-lab .
+docker run --rm --memory=1g --cpus=1 -p 127.0.0.1:8080:8080 recompress-lab
+```
+
+ローカル Docker では [http://127.0.0.1:8080/](http://127.0.0.1:8080/) で画面と API を確認できます。Cloud Run で試す場合は、リクエストベースの課金、1 CPU、1 GiB、同時実行数 1、最小インスタンス数 0 を初期設定にします。HTTP/1 のリクエスト上限は 32 MiB です。無料枠は課金アカウント単位で、超過分のほか、通信やコンテナ保管などにも課金される場合があります。[Cloud Run の上限](https://docs.cloud.google.com/run/quotas) · [Cloud Run の無料枠と料金](https://cloud.google.com/run/pricing)

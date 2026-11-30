@@ -3,13 +3,13 @@ info:
   title: Recompress Lab API
   version: 1.1.0
   description: |
-    Cloudflare Workers と AWS Lambda で共通の ELA API です。
+    AWS Lambda、Node.js、Cloudflare Workers で共通の ELA API です。
     画像を JPEG で再圧縮し、元のピクセルとの差分を RGB チャンネルごとに増幅して表示します。
     明るい領域ほど差分が大きくなります。輪郭、細かい模様、過去の圧縮、透過処理も差分に影響するため、編集の有無はほかの証拠とあわせて判断してください。
     入力画像、変換画像、解析結果はサーバーに保存されません。
 servers:
   - url: /
-    description: このドキュメントを配信している Worker
+    description: このドキュメントを配信しているサーバー
 security: []
 paths:
   /api/health:
@@ -28,7 +28,7 @@ paths:
                   status:
                     const: ok
                   runtime:
-                    enum: [cloudflare-workers, aws-lambda]
+                    enum: [cloudflare-workers, aws-lambda, nodejs]
                   timestamp:
                     type: string
                     format: date-time

@@ -32,6 +32,20 @@ curl -F "image=@photo.jpg" "http://localhost:8787/api/ela?format=json" -o ela-re
 
 Windows PowerShell では `curl.exe` を使えます。JSON には、元画像のファイル名・バイト数・寸法、使用した設定、増幅前の平均絶対差分、Base64 エンコードした PNG が含まれます。元画像、変換画像、解析結果はリクエストの処理中だけサーバーのメモリ上にあり、応答には `Cache-Control: no-store` が付きます。
 
+## GitHub Actions で自動デプロイ
+
+`main` に push すると、[Deploy ワークフロー](.github/workflows/deploy.yml) が Cloudflare Workers に画面と API を、AWS Lambda に API をデプロイします。実行結果は GitHub の [Actions](https://github.com/TakuKobayashi/recompress-lab/actions/workflows/deploy.yml) から確認できます。
+
+初回は GitHub リポジトリの **Settings → Secrets and variables → Actions** に以下を登録します。
+
+| 種別 | 名前 | 値 |
+| --- | --- | --- |
+| Secret | `CLOUDFLARE_ACCOUNT_ID` | `recompress-lab` Worker がある Cloudflare アカウントの ID |
+| Secret | `CLOUDFLARE_API_TOKEN` | 対象アカウントに限定した `Edit Cloudflare Workers` テンプレートのトークン |
+| Variable | `AWS_DEPLOY_ROLE_ARN` | このリポジトリの `main` を GitHub OIDC で信頼し、既存の SAM スタックと成果物バケットを更新できる IAM ロールの ARN |
+
+[Cloudflare のトークン設定](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/#1-authentication) · [GitHub OIDC を AWS で使う手順](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+
 ## Cloudflare Workers にデプロイ
 
 ```sh
@@ -53,6 +67,15 @@ npm run deploy:lambda
 `samconfig.yml` にスタック名とリージョンを、`template.yaml` に Lambda のメモリ・タイムアウト・認証を定義しています。既定では東京リージョンに 1,024 MiB、タイムアウト 60 秒の Lambda と Function URL を作ります。再実行すると同じスタックを更新します。SAM の出力にある `FunctionUrl` に `/api/ela` を付けて呼び出せます。
 
 Function URL は `NONE` 認証で公開しているため、AWS 署名なしで呼び出せます。ベース URL を開くと `/api/health` に移動します。[Function URL の認証](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
+
+- [本番の Lambda Function URL](https://td2ctdd2yf54cdbharc546ngkm0pfkcn.lambda-url.ap-northeast-1.on.aws/)
+- [本番の稼働確認](https://td2ctdd2yf54cdbharc546ngkm0pfkcn.lambda-url.ap-northeast-1.on.aws/api/health)
+
+JPEG または PNG を `image` に指定して ELA API を呼び出せます。
+
+```sh
+curl -F "image=@photo.jpg" "https://td2ctdd2yf54cdbharc546ngkm0pfkcn.lambda-url.ap-northeast-1.on.aws/api/ela" -o ela-result.png
+```
 
 AWS SAM CLI 自体は無料です。Lambda Event Function の無料枠は月 100 万リクエストと 40 万 GB 秒です。枠はアカウント内の対象利用と共有されます。SAM が使う S3 の成果物保管、CloudWatch Logs、通信にはそれぞれの料金体系が適用されます。[Lambda の料金](https://aws.amazon.com/lambda/pricing/) · [S3 の料金](https://aws.amazon.com/s3/pricing/)
 

@@ -6,5 +6,6 @@ default:
       stack_name: recompress-lab-lambda
       region: ap-northeast-1
       resolve_s3: true
+      s3_prefix: recompress-lab-lambda
       capabilities: CAPABILITY_IAM
       fail_on_empty_changeset: false

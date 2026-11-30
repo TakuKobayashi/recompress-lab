@@ -14,6 +14,9 @@ build/
 .wrangler/
 .dev.vars
 
+# AWS SAM
+.aws-sam/
+
 # Environment
 .env
 .env.local

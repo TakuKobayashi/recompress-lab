@@ -44,13 +44,19 @@ Workers Free では、検証に使った画像で CPU 上限に達しました�
 
 ## 同じ API を AWS Lambda にデプロイ
 
-`npm run build:lambda` で、Hono の Lambda アダプターと依存関係を含む `dist/lambda/index.mjs` を生成します。ZIP の直下に `index.mjs` を置き、Node.js 22 の Lambda 関数にアップロードして、ハンドラーを `index.handler` に設定します。HTTP エンドポイントには Lambda Function URL を使用できます。
+AWS の認証情報と [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) を用意し、ルートで実行します。必要に応じて `AWS_PROFILE` でデプロイ先アカウントを選べます。
 
-```powershell
-npm run build:lambda
-Compress-Archive -LiteralPath dist/lambda/index.mjs -DestinationPath dist/lambda.zip -Force
-aws lambda update-function-code --function-name YOUR_FUNCTION_NAME --zip-file fileb://dist/lambda.zip
+```sh
+npm run deploy:lambda
 ```
+
+`samconfig.yml` にスタック名とリージョンを、`template.yaml` に Lambda のメモリ・タイムアウト・認証を定義しています。既定では東京リージョンに 1,024 MiB、タイムアウト 60 秒の Lambda と Function URL を作ります。再実行すると同じスタックを更新します。SAM の出力にある `FunctionUrl` に `/api/ela` を付けて呼び出せます。
+
+既定の `AWS_IAM` では呼び出しに AWS 署名が必要です。誰でも呼べる公開 API にする場合は、`template.yaml` の `FunctionUrlConfig.AuthType` を `NONE` に変更してデプロイします。[Function URL の認証](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
+
+AWS SAM CLI 自体は無料です。Lambda Event Function の無料枠は月 100 万リクエストと 40 万 GB 秒です。枠はアカウント内の対象利用と共有されます。SAM が使う S3 の成果物保管、CloudWatch Logs、通信にはそれぞれの料金体系が適用されます。[Lambda の料金](https://aws.amazon.com/lambda/pricing/) · [S3 の料金](https://aws.amazon.com/s3/pricing/)
+
+`npm run build:lambda` で Lambda 用のバンドルだけを生成できます。
 
 Lambda 側では `/api/health` の `runtime` が `aws-lambda` になります。通常の Lambda Event Function は同期呼び出しの入出力が各 6 MiB までです。Function URL のバイナリ入力は Base64 としてイベントに入るため、画像ファイル自体が 6 MiB 未満でも上限に達することがあります。メモリの設定を増やしても、入出力の上限は変わりません。[Lambda の上限](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) · [Function URL のイベント形式](https://docs.aws.amazon.com/lambda/latest/dg/urls-invocation.html)
 

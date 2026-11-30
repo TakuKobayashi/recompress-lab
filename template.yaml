@@ -1,0 +1,28 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Recompress Lab ELA API
+
+Resources:
+  ElaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/lambda/
+      Handler: index.handler
+      Runtime: nodejs22.x
+      MemorySize: 1024
+      Timeout: 60
+      FunctionUrlConfig:
+        AuthType: AWS_IAM
+
+  ElaFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ElaFunction}
+      RetentionInDays: 7
+
+Outputs:
+  FunctionName:
+    Value: !Ref ElaFunction
+  FunctionUrl:
+    Description: Base URL for /api/ela and /api/health
+    Value: !GetAtt ElaFunctionUrl.FunctionUrl

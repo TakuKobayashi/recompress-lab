@@ -13,6 +13,7 @@
     "deploy": "npm run build && wrangler deploy",
     "deploy:worker": "npm run deploy",
     "build:lambda": "tsx scripts/build-api.ts lambda",
+    "deploy:lambda": "npm run build:lambda && sam deploy --template-file template.yaml --config-file samconfig.yml",
     "build:node": "tsx scripts/build-api.ts node",
     "start": "node dist/node/index.mjs",
     "format": "prettier --write \"{src,scripts}/**/*.{ts,tsx}\" vite.config.ts wrangler.jsonc",

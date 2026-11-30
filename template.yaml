@@ -9,8 +9,8 @@ Resources:
       CodeUri: dist/lambda/
       Handler: index.handler
       Runtime: nodejs22.x
-      MemorySize: 1024
-      Timeout: 60
+      MemorySize: 512
+      Timeout: 900
       FunctionUrlConfig:
         AuthType: NONE
 

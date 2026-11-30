@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "npm run build:docs && concurrently --kill-others --success first --names web,api \"vite\" \"wrangler dev --assets public --ip 127.0.0.1 --port 8788 --show-interactive-dev-session=false\"",
-    "dev:worker": "npm run build:frontend && wrangler dev --ip 127.0.0.1 --port 8788",
+    "dev:worker": "npm run build:frontend -- --mode development && wrangler dev --ip 127.0.0.1 --port 8788",
     "dev:frontend": "npm run build:docs && vite",
     "build": "npm run build:frontend && npm run typecheck",
     "build:frontend": "npm run build:docs && vite build",

@@ -3,6 +3,9 @@ import type { FormEvent } from 'react';
 import styles from './ElaAnalyzer.module.css';
 
 const imageTypes = 'image/jpeg,image/jpg,image/png';
+const elaPath = '/api/ela?format=json';
+const apiOrigin = import.meta.env.VITE_ELA_API_ORIGIN;
+const elaEndpoint = apiOrigin ? new URL(elaPath, apiOrigin).href : elaPath;
 
 type AnalysisResponse = {
   original: { filename: string; size: number; width: number; height: number };
@@ -68,7 +71,7 @@ export default function ElaAnalyzer() {
       form.set('quality', String(quality));
       form.set('scale', String(scale));
 
-      const response = await fetch('/api/ela?format=json', { method: 'POST', body: form });
+      const response = await fetch(elaEndpoint, { method: 'POST', body: form });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
         throw new Error(body?.error ?? `解析に失敗しました (HTTP ${response.status})`);

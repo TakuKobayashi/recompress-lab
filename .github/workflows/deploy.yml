@@ -29,6 +29,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          VITE_ELA_API_ORIGIN: ${{ secrets.VITE_ELA_API_ORIGIN }}
 
   lambda:
     name: AWS Lambda
@@ -50,7 +51,7 @@ jobs:
           version: '1.174.1'
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-northeast-1
       - name: Deploy API to AWS Lambda
         run: npm run deploy:lambda

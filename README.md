@@ -42,7 +42,10 @@ Windows PowerShell では `curl.exe` を使えます。JSON には、元画像�
 | --- | --- | --- |
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | `recompress-lab` Worker がある Cloudflare アカウントの ID |
 | Secret | `CLOUDFLARE_API_TOKEN` | 対象アカウントに限定した `Edit Cloudflare Workers` テンプレートのトークン |
-| Variable | `AWS_DEPLOY_ROLE_ARN` | このリポジトリの `main` を GitHub OIDC で信頼し、既存の SAM スタックと成果物バケットを更新できる IAM ロールの ARN |
+| Secret | `VITE_ELA_API_ORIGIN` | 本番の Lambda Function URL。API のパスはビルド時に追加されます |
+| Secret | `AWS_DEPLOY_ROLE_ARN` | このリポジトリの `main` を GitHub OIDC で信頼し、既存の SAM スタックと成果物バケットを更新できる IAM ロールの ARN |
+
+AWS のジョブは、そのロールを GitHub OIDC で引き受けて、一時的な AWS 認証情報でデプロイします。
 
 [Cloudflare のトークン設定](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/#1-authentication) · [GitHub OIDC を AWS で使う手順](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
 
@@ -53,6 +56,8 @@ npm run deploy
 ```
 
 TanStack Start がビルド時にページをプリレンダリングします。`recompress-lab` Worker の Static Assets が `dist/client` の HTML、JavaScript、CSS、API リファレンスを配信します。同じ Worker の Hono が `/api/*` を処理します。デプロイには対象アカウントでの Wrangler の認証が必要です。
+
+GitHub Actions は `VITE_ELA_API_ORIGIN` をシークレットから本番ビルドに渡します。手動デプロイでは、Git 管理外の `.env.production` に同じ変数を設定してください。Vite はこの公開 URL をブラウザー向け JavaScript に組み込み、画面から ELA リクエストを AWS Lambda に直接送信します。ローカル開発と Cloud Run は同じオリジンの `/api/ela` を使います。
 
 Workers Free では、検証に使った画像で CPU 上限に達しました。大きな画像を扱う構成は下記の Node.js 版を使用します。[Workers の CPU 上限](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)
 

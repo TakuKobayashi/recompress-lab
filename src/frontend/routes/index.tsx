@@ -59,9 +59,6 @@ function Home() {
           <div className={styles.apiInner}>
             <h2 className={styles.sectionTitle}>REST API</h2>
             <div className={styles.apiCard}>
-              <pre
-                className={styles.apiCode}
-              >{`curl -F "image=@photo.jpg" "http://localhost:8787/api/ela?format=json"`}</pre>
               <a href="/api-reference.html" className={styles.apiRefLink}>
                 リクエストとレスポンスの仕様を見る →
               </a>

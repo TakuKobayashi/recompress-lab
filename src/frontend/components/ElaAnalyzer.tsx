@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import styles from './ElaAnalyzer.module.css';
 
 const imageTypes = 'image/jpeg,image/jpg,image/png';
-const elaPath = '/api/ela?format=json';
+const elaPath = '/api/ela?format=json&includeImage=true';
 const apiOrigin = import.meta.env.VITE_ELA_API_ORIGIN;
 const elaEndpoint = apiOrigin ? new URL(elaPath, apiOrigin).href : elaPath;
 
@@ -12,7 +12,7 @@ type AnalysisResponse = {
   quality: number;
   scale: number;
   meanAbsoluteDifference: number;
-  image: { contentType: 'image/jpeg'; jpegBase64: string };
+  image?: { contentType: 'image/jpeg'; jpegBase64: string };
 };
 
 function useObjectUrl(blob: Blob | null) {
@@ -79,10 +79,11 @@ export default function ElaAnalyzer() {
 
       const rawJson = await response.text();
       const data: AnalysisResponse = JSON.parse(rawJson);
-      const { jpegBase64, contentType } = data.image;
-      if (contentType !== 'image/jpeg' || typeof jpegBase64 !== 'string') {
+      const image = data.image;
+      if (image?.contentType !== 'image/jpeg' || typeof image.jpegBase64 !== 'string') {
         throw new Error('API から JPEG の差分画像を取得できませんでした。');
       }
+      const { jpegBase64, contentType } = image;
       const bytes = Uint8Array.from(atob(jpegBase64), (character) => character.charCodeAt(0));
 
       setResult({

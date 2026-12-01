@@ -11,7 +11,7 @@ export async function performEla(
   {
     quality,
     scale,
-    outputType = 'image/png',
+    outputType,
   }: {
     quality: number;
     scale: number;
@@ -21,19 +21,22 @@ export async function performEla(
   const jpeg = await new Jimp(original).getBuffer('image/jpeg', { quality });
   const { data: recompressed } = (await Jimp.read(jpeg)).bitmap;
   const { width, height, data } = original;
-  const output = Buffer.alloc(data.length);
+  const output = outputType ? Buffer.alloc(data.length) : undefined;
   let totalDifference = 0;
 
   for (let index = 0; index < data.length; index += 4) {
     for (let channel = index; channel < index + 3; channel++) {
       const difference = Math.abs(data[channel] - recompressed[channel]);
       totalDifference += difference;
-      output[channel] = Math.min(255, difference * scale);
+      if (output) output[channel] = Math.min(255, difference * scale);
     }
-    output[index + 3] = 255;
+    if (output) output[index + 3] = 255;
   }
 
-  const image = await new Jimp({ width, height, data: output }).getBuffer(outputType);
+  const image =
+    output && outputType
+      ? await new Jimp({ width, height, data: output }).getBuffer(outputType)
+      : undefined;
 
   return {
     image,

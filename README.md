@@ -28,9 +28,10 @@ npm run dev
 ```sh
 curl -F "image=@photo.jpg" -F "quality=75" -F "scale=10" "http://localhost:8787/api/ela" -o ela-result.png
 curl -F "image=@photo.jpg" "http://localhost:8787/api/ela?format=json" -o ela-result.json
+curl -F "image=@photo.jpg" "http://localhost:8787/api/ela?format=json&includeImage=true" -o ela-result-with-image.json
 ```
 
-Windows PowerShell では `curl.exe` を使えます。JSON には、元画像の情報、使用した設定、増幅前の平均絶対差分、Base64 エンコードした JPEG の差分画像（`image.jpegBase64`）が含まれます。元画像、差分画像、解析結果はリクエストの処理中だけサーバーのメモリ上にあり、応答には `Cache-Control: no-store` が付きます。
+Windows PowerShell では `curl.exe` を使えます。JSON は既定で元画像の情報、使用した設定、増幅前の平均絶対差分を返します。`includeImage=true` を指定したときだけ、`image.jpegBase64` に JPEG の差分画像を含めます。デモ画面は JPEG を表示するため、このオプションを指定します。元画像、差分画像、解析結果はリクエストの処理中だけサーバーのメモリ上にあり、応答には `Cache-Control: no-store` が付きます。
 
 ## GitHub Actions で自動デプロイ
 

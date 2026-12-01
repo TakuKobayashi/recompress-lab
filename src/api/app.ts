@@ -34,6 +34,16 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
       return c.json({ error: 'format must be png or json.' }, 400);
     }
     const wantsJson = format === 'json';
+    const includeImage = c.req.query('includeImage');
+    if (
+      wantsJson &&
+      includeImage !== undefined &&
+      includeImage !== 'true' &&
+      includeImage !== 'false'
+    ) {
+      return c.json({ error: 'includeImage must be true or false.' }, 400);
+    }
+    const outputType = wantsJson ? 'image/jpeg' : 'image/png';
 
     let formData: FormData;
     try {
@@ -82,7 +92,7 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
     } = await performEla(image, {
       quality,
       scale,
-      outputType: wantsJson ? 'image/jpeg' : 'image/png',
+      outputType: !wantsJson || includeImage === 'true' ? outputType : undefined,
     });
     const cacheHeaders = { 'Cache-Control': 'no-store' };
 
@@ -93,13 +103,16 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
           quality,
           scale,
           meanAbsoluteDifference,
-          image: { contentType: 'image/jpeg', jpegBase64: resultImage.toString('base64') },
+          ...(resultImage && {
+            image: { contentType: 'image/jpeg', jpegBase64: resultImage.toString('base64') },
+          }),
         },
         200,
         cacheHeaders
       );
     }
 
+    if (!resultImage) throw new Error('ELA PNG was not generated.');
     return c.body(new Uint8Array(resultImage), 200, {
       ...cacheHeaders,
       'Content-Type': 'image/png',

@@ -37,7 +37,8 @@ paths:
       summary: ELA 解析
       description: |
         画像を 1 枚アップロードして差分を可視化します。既定では PNG を返します。
-        `?format=json` を指定すると、元画像の情報、差分の統計、Base64 形式の差分画像をまとめて返します。
+        `?format=json` を指定すると、元画像の情報と差分の統計を返します。
+        `includeImage=true` を指定すると、Base64 形式の JPEG 差分画像を追加します。
       operationId: postEla
       parameters:
         - name: format
@@ -47,6 +48,12 @@ paths:
             type: string
             enum: [png, json]
             default: png
+        - name: includeImage
+          in: query
+          description: '`format=json` のときに JPEG 差分画像を JSON に含めるか指定します。'
+          schema:
+            type: boolean
+            default: false
       requestBody:
         required: true
         content:
@@ -125,7 +132,7 @@ components:
   schemas:
     ElaResult:
       type: object
-      required: [original, quality, scale, meanAbsoluteDifference, image]
+      required: [original, quality, scale, meanAbsoluteDifference]
       properties:
         original:
           type: object
@@ -156,6 +163,7 @@ components:
           description: 増幅前の RGB 各チャンネルの絶対差分を全ピクセルで平均した値。小数第 4 位まで。
         image:
           type: object
+          description: '`includeImage=true` を指定した場合にのみ含まれます。'
           required: [contentType, jpegBase64]
           properties:
             contentType:

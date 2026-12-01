@@ -33,16 +33,7 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
     if (format !== undefined && format !== 'png' && format !== 'json') {
       return c.json({ error: 'format must be png or json.' }, 400);
     }
-    const imageFormat = c.req.query('imageFormat');
-    if (
-      format === 'json' &&
-      imageFormat !== undefined &&
-      imageFormat !== 'png' &&
-      imageFormat !== 'jpeg'
-    ) {
-      return c.json({ error: 'imageFormat must be png or jpeg.' }, 400);
-    }
-    const outputType = format === 'json' && imageFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
+    const wantsJson = format === 'json';
 
     let formData: FormData;
     try {
@@ -91,21 +82,18 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
     } = await performEla(image, {
       quality,
       scale,
-      outputType,
+      outputType: wantsJson ? 'image/jpeg' : 'image/png',
     });
     const cacheHeaders = { 'Cache-Control': 'no-store' };
 
-    if (format === 'json') {
+    if (wantsJson) {
       return c.json(
         {
           original: { filename: file.name, size: file.size, width, height },
           quality,
           scale,
           meanAbsoluteDifference,
-          image:
-            outputType === 'image/jpeg'
-              ? { contentType: outputType, jpegBase64: resultImage.toString('base64') }
-              : { contentType: outputType, pngBase64: resultImage.toString('base64') },
+          image: { contentType: 'image/jpeg', jpegBase64: resultImage.toString('base64') },
         },
         200,
         cacheHeaders

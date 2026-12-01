@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import styles from './ElaAnalyzer.module.css';
 
 const imageTypes = 'image/jpeg,image/jpg,image/png';
-const elaPath = '/api/ela?format=json&imageFormat=jpeg';
+const elaPath = '/api/ela?format=json';
 const apiOrigin = import.meta.env.VITE_ELA_API_ORIGIN;
 const elaEndpoint = apiOrigin ? new URL(elaPath, apiOrigin).href : elaPath;
 

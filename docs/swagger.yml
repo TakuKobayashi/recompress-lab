@@ -47,13 +47,6 @@ paths:
             type: string
             enum: [png, json]
             default: png
-        - name: imageFormat
-          in: query
-          description: JSON に含める差分画像の形式。`format=json` のときに使用します。
-          schema:
-            type: string
-            enum: [png, jpeg]
-            default: png
       requestBody:
         required: true
         content:
@@ -162,25 +155,15 @@ components:
           maximum: 255
           description: 増幅前の RGB 各チャンネルの絶対差分を全ピクセルで平均した値。小数第 4 位まで。
         image:
-          oneOf:
-            - type: object
-              required: [contentType, pngBase64]
-              properties:
-                contentType:
-                  const: image/png
-                pngBase64:
-                  type: string
-                  contentEncoding: base64
-                  contentMediaType: image/png
-            - type: object
-              required: [contentType, jpegBase64]
-              properties:
-                contentType:
-                  const: image/jpeg
-                jpegBase64:
-                  type: string
-                  contentEncoding: base64
-                  contentMediaType: image/jpeg
+          type: object
+          required: [contentType, jpegBase64]
+          properties:
+            contentType:
+              const: image/jpeg
+            jpegBase64:
+              type: string
+              contentEncoding: base64
+              contentMediaType: image/jpeg
     ErrorResponse:
       type: object
       required: [error]

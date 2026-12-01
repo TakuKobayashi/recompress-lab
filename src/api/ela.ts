@@ -8,7 +8,15 @@ export async function readImage(input: ArrayBuffer) {
 
 export async function performEla(
   original: JimpInstance['bitmap'],
-  { quality, scale }: { quality: number; scale: number }
+  {
+    quality,
+    scale,
+    outputType = 'image/png',
+  }: {
+    quality: number;
+    scale: number;
+    outputType?: 'image/png' | 'image/jpeg';
+  }
 ) {
   const jpeg = await new Jimp(original).getBuffer('image/jpeg', { quality });
   const { data: recompressed } = (await Jimp.read(jpeg)).bitmap;
@@ -25,10 +33,10 @@ export async function performEla(
     output[index + 3] = 255;
   }
 
-  const png = await new Jimp({ width, height, data: output }).getBuffer('image/png');
+  const image = await new Jimp({ width, height, data: output }).getBuffer(outputType);
 
   return {
-    png,
+    image,
     width,
     height,
     meanAbsoluteDifference: Number((totalDifference / (width * height * 3)).toFixed(4)),

@@ -62,10 +62,9 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
       return c.json({ error: 'Unsupported image type. Allowed: JPEG, PNG.' }, 415);
     }
 
-    const quality = readParameter(formData, 'quality', 75, 99);
     const scale = readParameter(formData, 'scale', 10, 50);
-    if (quality === null || scale === null) {
-      return c.json({ error: 'quality and scale must be integers.' }, 400);
+    if (scale === null) {
+      return c.json({ error: 'scale must be an integer.' }, 400);
     }
 
     const input = await file.arrayBuffer();
@@ -90,7 +89,6 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
       height,
       meanAbsoluteDifference,
     } = await performEla(image, {
-      quality,
       scale,
       outputType: !wantsJson || includeImage === 'true' ? outputType : undefined,
     });
@@ -100,7 +98,6 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
       return c.json(
         {
           original: { filename: file.name, size: file.size, width, height },
-          quality,
           scale,
           meanAbsoluteDifference,
           ...(resultImage && {
@@ -117,7 +114,6 @@ export function createApp(runtime: 'cloudflare-workers' | 'aws-lambda' | 'nodejs
       ...cacheHeaders,
       'Content-Type': 'image/png',
       'Content-Disposition': 'inline; filename="ela-result.png"',
-      'X-ELA-Quality': String(quality),
       'X-ELA-Scale': String(scale),
       'X-Original-Filename': file.name.replace(/[^ -~]+/g, encodeURIComponent),
       'X-Original-Size': String(file.size),

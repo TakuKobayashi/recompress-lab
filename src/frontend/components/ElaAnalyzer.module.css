@@ -57,7 +57,7 @@
 
 .params {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 1.25rem;
   margin-block: 1rem;

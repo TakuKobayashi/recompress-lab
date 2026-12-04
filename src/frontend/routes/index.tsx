@@ -30,12 +30,12 @@ function Home() {
               Error Level <span className={styles.heroTitleAccent}>Analysis</span>
             </h1>
             <p className={styles.heroDesc}>
-              画像を JPEG で再圧縮したときの差分を可視化し、元の画像と見比べます。
+              画像の加工痕跡を調べるため、JPEG 再圧縮による差分を可視化します。
             </p>
           </div>
         </section>
 
-        <section className={styles.main} aria-label="ELA デモ">
+        <section className={styles.main} aria-label="ELA 解析">
           <div className={styles.mainInner}>
             <ElaAnalyzer />
           </div>
@@ -45,7 +45,7 @@ function Home() {
           <div className={styles.howtoInner}>
             <h2 className={styles.sectionTitle}>ELA の仕組みと読み方</h2>
             <p>
-              元画像を指定した品質の JPEG に変換し、RGB 各チャンネルのピクセル差分を求めます。
+              元画像を JPEG に再圧縮し、RGB 各チャンネルのピクセル差分を求めます。
               差分を増幅すると、再圧縮の影響が大きい箇所ほど明るく表示されます。
             </p>
             <p>

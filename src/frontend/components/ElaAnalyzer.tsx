@@ -9,7 +9,6 @@ const elaEndpoint = apiOrigin ? new URL(elaPath, apiOrigin).href : elaPath;
 
 type AnalysisResponse = {
   original: { filename: string; size: number; width: number; height: number };
-  quality: number;
   scale: number;
   meanAbsoluteDifference: number;
   image?: { contentType: 'image/jpeg'; jpegBase64: string };
@@ -32,7 +31,6 @@ function useObjectUrl(blob: Blob | null) {
 export default function ElaAnalyzer() {
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [quality, setQuality] = useState(75);
   const [scale, setScale] = useState(10);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<{
@@ -68,7 +66,6 @@ export default function ElaAnalyzer() {
     try {
       const form = new FormData();
       form.set('image', file);
-      form.set('quality', String(quality));
       form.set('scale', String(scale));
 
       const response = await fetch(elaEndpoint, { method: 'POST', body: form });
@@ -149,16 +146,6 @@ export default function ElaAnalyzer() {
 
         {file && (
           <fieldset className={styles.params} disabled={isAnalyzing}>
-            <label>
-              JPEG 再圧縮品質 <output>{quality}</output>
-              <input
-                type="range"
-                min="1"
-                max="99"
-                value={quality}
-                onChange={(event) => setQuality(Number(event.target.value))}
-              />
-            </label>
             <label>
               差分の増幅係数 <output>{scale}×</output>
               <input

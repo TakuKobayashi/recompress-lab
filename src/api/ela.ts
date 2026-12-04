@@ -2,6 +2,8 @@ import { Buffer } from 'node:buffer';
 import { Jimp } from 'jimp';
 import type { JimpInstance } from 'jimp';
 
+const recompressionQuality = 95;
+
 export async function readImage(input: ArrayBuffer) {
   return (await Jimp.read(Buffer.from(input))).bitmap;
 }
@@ -9,16 +11,16 @@ export async function readImage(input: ArrayBuffer) {
 export async function performEla(
   original: JimpInstance['bitmap'],
   {
-    quality,
     scale,
     outputType,
   }: {
-    quality: number;
     scale: number;
     outputType?: 'image/png' | 'image/jpeg';
   }
 ) {
-  const jpeg = await new Jimp(original).getBuffer('image/jpeg', { quality });
+  const jpeg = await new Jimp(original).getBuffer('image/jpeg', {
+    quality: recompressionQuality,
+  });
   const { data: recompressed } = (await Jimp.read(jpeg)).bitmap;
   const { width, height, data } = original;
   const output = outputType ? Buffer.alloc(data.length) : undefined;

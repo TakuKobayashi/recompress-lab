@@ -1,6 +1,6 @@
 # Recompress Lab
 
-画像の Error Level Analysis（ELA）を試せるデモと API です。指定した品質で画像を JPEG に再圧縮し、元のピクセルとの差を増幅して表示します。差が大きい領域ほど明るく見えます。輪郭や質感、過去の再保存、透過も差分に影響するため、編集の有無はほかの証拠とあわせて判断してください。
+画像の加工痕跡を調べるための Error Level Analysis（ELA）API です。画像を JPEG に再圧縮し、元画像との画素差分を返します。輪郭や質感、過去の再保存、透過も差分に影響します。
 
 ルートの `package.json` に依存関係とコマンドをまとめています。Hono API は `src/api/app.ts`、Jimp を使う ELA 実装は `src/api/ela.ts` にあります。AWS Lambda・Node.js・Cloudflare Workers の起動コードは同じ API と画像処理を使います。デモ画面と外部クライアントの入口は `POST /api/ela` です。
 
@@ -23,15 +23,15 @@ npm run dev
 
 ## API を呼び出す
 
-リクエストは `multipart/form-data` で、`image` に JPEG または PNG の画像ファイルを指定します。省略可能な `quality` は JPEG 再圧縮品質（1〜99、既定 75）、`scale` は差分の増幅係数（1〜50、既定 10）です。
+リクエストは `multipart/form-data` で、`image` に JPEG または PNG の画像ファイルを指定します。省略可能な `scale` は差分画像の増幅係数（1〜50、既定 10）です。
 
 ```sh
-curl -F "image=@photo.jpg" -F "quality=75" -F "scale=10" "http://localhost:8787/api/ela" -o ela-result.png
+curl -F "image=@photo.jpg" "http://localhost:8787/api/ela" -o ela-result.png
 curl -F "image=@photo.jpg" "http://localhost:8787/api/ela?format=json" -o ela-result.json
 curl -F "image=@photo.jpg" "http://localhost:8787/api/ela?format=json&includeImage=true" -o ela-result-with-image.json
 ```
 
-Windows PowerShell では `curl.exe` を使えます。JSON は既定で元画像の情報、使用した設定、増幅前の平均絶対差分を返します。`includeImage=true` を指定したときだけ、`image.jpegBase64` に JPEG の差分画像を含めます。デモ画面は JPEG を表示するため、このオプションを指定します。元画像、差分画像、解析結果はリクエストの処理中だけサーバーのメモリ上にあり、応答には `Cache-Control: no-store` が付きます。
+Windows PowerShell では `curl.exe` を使えます。JSON は既定で元画像の情報、増幅係数、増幅前の平均絶対差分を返します。`includeImage=true` を指定したときだけ、`image.jpegBase64` に JPEG の差分画像を含めます。デモ画面は JPEG を表示するため、このオプションを指定します。元画像、差分画像、解析結果はリクエストの処理中だけサーバーのメモリ上にあり、応答には `Cache-Control: no-store` が付きます。
 
 ## GitHub Actions で自動デプロイ
 
@@ -70,7 +70,7 @@ AWS の認証情報と [AWS SAM CLI](https://docs.aws.amazon.com/serverless-appl
 npm run deploy:lambda
 ```
 
-`samconfig.yml` にスタック名とリージョンを、`template.yaml` に Lambda のメモリ・タイムアウト・認証を定義しています。既定では東京リージョンに 1,024 MiB、タイムアウト 60 秒の Lambda と Function URL を作ります。再実行すると同じスタックを更新します。SAM の出力にある `FunctionUrl` に `/api/ela` を付けて呼び出せます。
+`samconfig.yml` にスタック名とリージョンを、`template.yaml` に Lambda のメモリ・タイムアウト・認証を定義しています。既定では東京リージョンに 512 MB、タイムアウト 900 秒の Lambda と Function URL を作ります。再実行すると同じスタックを更新します。SAM の出力にある `FunctionUrl` に `/api/ela` を付けて呼び出せます。
 
 Function URL は `NONE` 認証で公開しているため、AWS 署名なしで呼び出せます。ベース URL を開くと `/api/health` に移動します。[Function URL の認証](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
 

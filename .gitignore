@@ -47,6 +47,7 @@ Thumbs.db
 
 # Testing
 coverage/
+!/docs/images/coverage/
 
 # Misc
 *.tgz

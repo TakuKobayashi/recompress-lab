@@ -1,8 +1,10 @@
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { createApp } from '../api/app';
+import { analysisRoute } from '../api/analysis-route';
 
 const app = createApp('nodejs');
+app.route('/', analysisRoute);
 app.get('*', serveStatic({ root: './dist/client' }));
 
 serve(

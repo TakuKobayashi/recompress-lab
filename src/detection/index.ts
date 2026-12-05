@@ -7,7 +7,7 @@ import { fftDetector } from './fft-detector';
 import { onnxDetector, type OnnxDetails, type OnnxOptions } from './onnx-detector';
 import type { DetectionImage, DetectionResult } from './types';
 
-type Method = 'c2pa' | 'ela' | 'fft' | 'copyMove' | 'onnx';
+export type Method = 'c2pa' | 'ela' | 'fft' | 'copyMove' | 'onnx';
 type Target = 'editing' | 'aiGeneration';
 type Weights = Partial<Record<Target, Partial<Record<Method, number>>>>;
 type Thresholds = { medium: number; high: number };
@@ -15,11 +15,21 @@ type Thresholds = { medium: number; high: number };
 export type AnalyzeOptions = {
   fastExit?: boolean;
   includeImages?: boolean;
+  elaScale?: number;
   trustAnchors?: string;
   maxDecodedPixels?: number;
   onnx?: OnnxOptions;
   weights?: Weights;
   thresholds?: Partial<Record<Target, Thresholds>>;
+};
+
+type Observer = {
+  exif: (data: Awaited<ReturnType<typeof readExif>>) => Promise<void>;
+  detector: (
+    method: Method,
+    data: Omit<DetectionResult<object>, 'image'>,
+    image?: DetectionImage
+  ) => Promise<void>;
 };
 
 const mimeTypes: Partial<Record<string, string>> = {
@@ -119,7 +129,11 @@ async function safely<T extends object>(detect: () => Promise<DetectionResult<T>
   }
 }
 
-export async function analyzeImage(buffer: Buffer, options: AnalyzeOptions = {}) {
+export async function analyzeImage(
+  buffer: Buffer,
+  options: AnalyzeOptions = {},
+  observer?: Observer
+) {
   const weights = readWeights(options.weights);
   const editingThresholds = validateThresholds(options.thresholds?.editing ?? defaultThresholds);
   const aiThresholds = validateThresholds(options.thresholds?.aiGeneration ?? defaultThresholds);
@@ -147,6 +161,17 @@ export async function analyzeImage(buffer: Buffer, options: AnalyzeOptions = {})
     copyMove: skipped('fast_exit'),
     onnx: skipped('fast_exit'),
   };
+  async function report(method: Method, detection: DetectionResult<object>) {
+    if (!observer) {
+      results[method] = detection;
+      return;
+    }
+    const { image, ...data } = detection;
+    results[method] = data;
+    await observer.detector(method, data, image);
+  }
+  await observer?.exif(exif);
+  await report('c2pa', c2pa);
   const input = {
     mimeType,
     bytes: buffer.length,
@@ -183,13 +208,22 @@ export async function analyzeImage(buffer: Buffer, options: AnalyzeOptions = {})
         });
       input.analyzedWidth = image.width;
       input.analyzedHeight = image.height;
-      [results.ela, results.fft, results.copyMove, results.onnx] = await Promise.all([
-        safely(() => elaDetector(image.bitmap, exif, includeImages)),
-        safely(() => fftDetector(image, includeImages)),
-        safely(() => copyMoveDetector(image, includeImages)),
-        safely(() => onnxDetector(image, options.onnx, includeImages)),
-      ]);
+      const tasks = {
+        ela: () => safely(() => elaDetector(image.bitmap, exif, includeImages, options.elaScale)),
+        fft: () => safely(() => fftDetector(image, includeImages)),
+        copyMove: () => safely(() => copyMoveDetector(image, includeImages)),
+        onnx: () => safely(() => onnxDetector(image, options.onnx, includeImages)),
+      };
+      const entries = ['ela', 'fft', 'copyMove', 'onnx'] as const;
+      if (observer) {
+        for (const method of entries) await report(method, await tasks[method]());
+      } else {
+        await Promise.all(entries.map(async (method) => report(method, await tasks[method]())));
+      }
     }
+  }
+  if (observer && input.analyzedWidth === null) {
+    for (const method of methods.slice(1)) await report(method, results[method]);
   }
   const model = results.onnx.details as OnnxDetails;
   const evidence = (method: Method) =>

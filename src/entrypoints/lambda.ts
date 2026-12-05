@@ -1,4 +1,7 @@
-import { handle } from '@hono/aws-lambda';
+import { streamHandle } from '@hono/aws-lambda';
 import { createApp } from '../api/app';
+import { analysisRoute } from '../api/analysis-route';
 
-export const handler = handle(createApp('aws-lambda'));
+const app = createApp('aws-lambda');
+app.route('/', analysisRoute);
+export const handler = streamHandle(app);

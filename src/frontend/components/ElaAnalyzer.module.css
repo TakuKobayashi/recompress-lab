@@ -57,7 +57,7 @@
 
 .params {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 1.25rem;
   margin-block: 1rem;
@@ -75,9 +75,18 @@
   font-size: 0.85rem;
 }
 
-.params input {
+.params input[type='range'] {
   grid-column: 1 / -1;
   width: 100%;
+  accent-color: var(--cyan);
+}
+
+.params .imageOption {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.imageOption input {
   accent-color: var(--cyan);
 }
 

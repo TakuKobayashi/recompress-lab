@@ -48,11 +48,12 @@ export async function readExif(image: Buffer): Promise<ExifDetails> {
 export async function elaDetector(
   bitmap: JimpInstance['bitmap'],
   exif: ExifDetails,
-  includeImage = false
+  includeImage = false,
+  scale = 10
 ): Promise<DetectionResult> {
   const result = await performEla(bitmap, {
     collectBlocks: true,
-    scale: 10,
+    scale,
     outputType: includeImage ? 'image/jpeg' : undefined,
   });
   const blocks = result.blockMeans!.sort((left, right) => left - right);

@@ -13,11 +13,11 @@ npm ci
 npm run dev
 ```
 
-- デモは [http://localhost:8787/](http://localhost:8787/) です。JPEG・PNG をドロップするかファイルを選択し、「ELA 解析を実行」を押すと、元画像と変換画像を並べて確認できます。API の JSON とダウンロードも利用できます。
+- 画面は [http://localhost:8787/](http://localhost:8787/) です。JPEG・PNG を選択し、「画像を解析」を押すと検知結果を確認できます。
 - [API リファレンス](http://localhost:8787/api-reference.html) は [OpenAPI 仕様](docs/swagger.yml) から生成します。
 - [稼働確認](http://localhost:8787/api/health) は JSON を返します。
 
-`npm run dev` は Vite と Wrangler を同時に起動します。ブラウザーでポート 8787 のデモを開いておくと、`src/frontend` の React コンポーネントや CSS の変更が保存時に反映されます。Vite は `/api/*` をポート 8788 のローカル Worker に転送します。
+`npm run dev` は Vite、Wrangler、Node.js の画像解析サーバーを起動します。ポート 8787 の画面では React コンポーネントや CSS の保存時に変更が反映されます。
 
 本番と同じ Static Assets の配信をローカルで確認する場合は、`npm run dev:worker` を使い、[http://127.0.0.1:8788/](http://127.0.0.1:8788/) を開きます。
 
@@ -28,10 +28,9 @@ npm run dev
 ```sh
 curl -F "image=@photo.jpg" "http://localhost:8787/api/ela" -o ela-result.png
 curl -F "image=@photo.jpg" "http://localhost:8787/api/ela?format=json" -o ela-result.json
-curl -F "image=@photo.jpg" "http://localhost:8787/api/ela?format=json&includeImage=true" -o ela-result-with-image.json
 ```
 
-Windows PowerShell では `curl.exe` を使えます。JSON は既定で元画像の情報、増幅係数、増幅前の平均絶対差分を返します。`includeImage=true` を指定したときだけ、`image.jpegBase64` に JPEG の差分画像を含めます。デモ画面は JPEG を表示するため、このオプションを指定します。元画像、差分画像、解析結果はリクエストの処理中だけサーバーのメモリ上にあり、応答には `Cache-Control: no-store` が付きます。
+Windows PowerShell では `curl.exe` を使えます。JSON は元画像の情報、増幅係数、増幅前の平均絶対差分を返します。応答には `Cache-Control: no-store` が付きます。
 
 ## GitHub Actions で自動デプロイ
 
@@ -58,7 +57,7 @@ npm run deploy
 
 TanStack Start がビルド時にページをプリレンダリングします。`recompress-lab` Worker の Static Assets が `dist/client` の HTML、JavaScript、CSS、API リファレンスを配信します。同じ Worker の Hono が `/api/*` を処理します。デプロイには対象アカウントでの Wrangler の認証が必要です。
 
-GitHub Actions は `VITE_ELA_API_ORIGIN` をシークレットから本番ビルドに渡します。手動デプロイでは、Git 管理外の `.env.production` に同じ変数を設定してください。Vite はこの公開 URL をブラウザー向け JavaScript に組み込み、画面から ELA リクエストを AWS Lambda に直接送信します。ローカル開発と Cloud Run は同じオリジンの `/api/ela` を使います。
+GitHub Actions は `VITE_ELA_API_ORIGIN` をシークレットから本番ビルドに渡します。手動デプロイでは、Git 管理外の `.env.production` に同じ変数を設定してください。画面は本番で AWS Lambda に画像を直接送ります。ローカル開発と Cloud Run では同じオリジンを使います。
 
 Workers Free では、検証に使った画像で CPU 上限に達しました。大きな画像を扱う構成は下記の Node.js 版を使用します。[Workers の CPU 上限](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)
 

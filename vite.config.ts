@@ -15,6 +15,7 @@ export default defineConfig({
     port: 8787,
     strictPort: true,
     proxy: {
+      '/api/analyze': 'http://127.0.0.1:8080',
       '/api/': 'http://127.0.0.1:8788',
     },
   },

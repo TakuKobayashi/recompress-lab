@@ -1,17 +1,26 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import {
+  analysisStreamType,
+  readAnalysisStream,
+  type AnalysisEvent,
+} from '../../shared/analysis-stream';
 import styles from './ElaAnalyzer.module.css';
 
 const imageTypes = 'image/jpeg,image/jpg,image/png';
-const elaPath = '/api/ela?format=json&includeImage=true';
+const analysisPath = '/api/analyze';
 const apiOrigin = import.meta.env.VITE_ELA_API_ORIGIN;
-const elaEndpoint = apiOrigin ? new URL(elaPath, apiOrigin).href : elaPath;
+const analysisEndpoint = apiOrigin ? new URL(analysisPath, apiOrigin).href : analysisPath;
 
-type AnalysisResponse = {
-  original: { filename: string; size: number; width: number; height: number };
-  scale: number;
-  meanAbsoluteDifference: number;
-  image?: { contentType: 'image/jpeg'; jpegBase64: string };
+type DetectorEvent = Extract<AnalysisEvent, { type: 'detector' }>;
+type DetectorResult = DetectorEvent & { image: Blob | null };
+const methods = {
+  c2pa: 'C2PA 来歴',
+  exif: 'EXIF',
+  ela: 'ブロック ELA 差分',
+  fft: 'FFT 周波数スペクトル',
+  copyMove: 'Copy-Move 対応点',
+  onnx: 'ONNX モデル入力',
 };
 
 function useObjectUrl(blob: Blob | null) {
@@ -28,25 +37,50 @@ function useObjectUrl(blob: Blob | null) {
   return url;
 }
 
+function DetectorCard({ method, result, image }: DetectorResult) {
+  const imageUrl = useObjectUrl(image);
+  const details = result.details as { status?: string; reason?: string };
+  const status = result.skipped
+    ? method === 'exif' && details.status === 'missing'
+      ? 'EXIF なし'
+      : '解析対象外'
+    : result.score === undefined
+      ? 'メタデータあり'
+      : `スコア ${result.score.toFixed(3)}`;
+  return (
+    <figure>
+      <figcaption>
+        {methods[method]} · {status}
+      </figcaption>
+      {imageUrl && (
+        <a href={imageUrl} download={`${method}.${image?.type === 'image/jpeg' ? 'jpg' : 'png'}`}>
+          <img src={imageUrl} alt={methods[method]} />
+        </a>
+      )}
+    </figure>
+  );
+}
+
 export default function ElaAnalyzer() {
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [scale, setScale] = useState(10);
+  const [includeImages, setIncludeImages] = useState(true);
+  const [detectors, setDetectors] = useState<DetectorResult[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<{
-    image: Blob;
     json: Blob;
     summary: string;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const previewUrl = useObjectUrl(file);
-  const elaUrl = useObjectUrl(result?.image ?? null);
   const jsonUrl = useObjectUrl(result?.json ?? null);
 
   function selectFile(nextFile: File) {
     setFile(null);
     setResult(null);
+    setDetectors([]);
     if (!imageTypes.split(',').includes(nextFile.type)) {
       setError('JPEG または PNG の画像を選んでください。');
       return;
@@ -61,40 +95,38 @@ export default function ElaAnalyzer() {
 
     setIsAnalyzing(true);
     setResult(null);
+    setDetectors([]);
     setError(null);
 
     try {
       const form = new FormData();
       form.set('image', file);
       form.set('scale', String(scale));
+      if (includeImages) form.set('includeImage', 'true');
 
-      const response = await fetch(elaEndpoint, { method: 'POST', body: form });
+      const response = await fetch(analysisEndpoint, { method: 'POST', body: form });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
         throw new Error(body?.error ?? `解析に失敗しました (HTTP ${response.status})`);
       }
 
-      const rawJson = await response.text();
-      const data: AnalysisResponse = JSON.parse(rawJson);
-      const image = data.image;
-      if (image?.contentType !== 'image/jpeg' || typeof image.jpegBase64 !== 'string') {
-        throw new Error('API から JPEG の差分画像を取得できませんでした。');
+      if (!response.body || !response.headers.get('content-type')?.startsWith(analysisStreamType)) {
+        throw new Error('解析結果の形式が正しくありません。');
       }
-      const { jpegBase64, contentType } = image;
-      const bytes = Uint8Array.from(atob(jpegBase64), (character) => character.charCodeAt(0));
-
-      setResult({
-        image: new Blob([bytes], { type: contentType }),
-        json: new Blob([rawJson], { type: 'application/json' }),
-        summary: JSON.stringify(
-          {
-            ...data,
-            image: { contentType, jpegBase64: '（画像データは表示を省略）' },
-          },
-          null,
-          2
-        ),
-      });
+      let complete = false;
+      for await (const { event, image } of readAnalysisStream(response.body)) {
+        if (event.type === 'error') throw new Error(event.message);
+        if (event.type === 'detector') {
+          const blob =
+            image && event.contentType ? new Blob([image], { type: event.contentType }) : null;
+          setDetectors((current) => [...current, { ...event, image: blob }]);
+        } else if (event.type === 'complete') {
+          const summary = JSON.stringify(event.result, null, 2);
+          setResult({ json: new Blob([summary], { type: 'application/json' }), summary });
+          complete = true;
+        }
+      }
+      if (!complete) throw new Error('解析結果の受信が途中で終了しました。');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '解析に失敗しました。');
     } finally {
@@ -156,7 +188,15 @@ export default function ElaAnalyzer() {
                 onChange={(event) => setScale(Number(event.target.value))}
               />
             </label>
-            <button type="submit">{isAnalyzing ? '解析中…' : 'ELA 解析を実行'}</button>
+            <label className={styles.imageOption}>
+              <input
+                type="checkbox"
+                checked={includeImages}
+                onChange={(event) => setIncludeImages(event.target.checked)}
+              />
+              変換後の画像を表示
+            </label>
+            <button type="submit">{isAnalyzing ? '解析中…' : '画像を解析'}</button>
           </fieldset>
         )}
       </form>
@@ -173,16 +213,10 @@ export default function ElaAnalyzer() {
             <figcaption>元画像</figcaption>
             <img src={previewUrl} alt="アップロードした元画像" />
           </figure>
-          <figure>
-            <figcaption>ELA 差分（JPEG）</figcaption>
-            {result && elaUrl ? (
-              <img src={elaUrl} alt="JPEG 再圧縮によるピクセル差分の可視化" />
-            ) : (
-              <p role="status">
-                {isAnalyzing ? '変換しています…' : '解析を実行すると表示されます'}
-              </p>
-            )}
-          </figure>
+          {detectors.map((detector) => (
+            <DetectorCard key={detector.method} {...detector} />
+          ))}
+          {isAnalyzing && <p role="status">解析結果を受信しています…</p>}
         </div>
       )}
 
@@ -193,10 +227,7 @@ export default function ElaAnalyzer() {
               API レスポンス <code>JSON</code>
             </h2>
             <div className={styles.actions}>
-              <a href={elaUrl} download="ela-result.jpg">
-                ELA 画像を保存
-              </a>
-              <a href={jsonUrl} download="ela-result.json">
+              <a href={jsonUrl} download="analysis-result.json">
                 完全な JSON を保存
               </a>
             </div>

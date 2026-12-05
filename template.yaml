@@ -13,6 +13,7 @@ Resources:
       Timeout: 900
       FunctionUrlConfig:
         AuthType: NONE
+        InvokeMode: RESPONSE_STREAM
 
   ElaFunctionLogGroup:
     Type: AWS::Logs::LogGroup

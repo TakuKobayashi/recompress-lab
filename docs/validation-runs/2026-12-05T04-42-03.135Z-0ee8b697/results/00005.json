@@ -1,0 +1,20 @@
+{
+  "sample": {
+    "dataset": "tiny-genimage",
+    "path": "samples/default/validation/0/image/image.jpg",
+    "label": "real"
+  },
+  "method": "ELA",
+  "httpStatus": 200,
+  "response": {
+    "original": {
+      "filename": "image.jpg",
+      "size": 33885,
+      "width": 500,
+      "height": 376
+    },
+    "scale": 10,
+    "meanAbsoluteDifference": 0.6399
+  },
+  "image": "../ela/00005.jpg"
+}

@@ -1,0 +1,20 @@
+{
+  "sample": {
+    "dataset": "casia-v2-fake",
+    "path": "samples/default/validation/0/image/image.jpg",
+    "label": "加工済み"
+  },
+  "method": "ELA",
+  "httpStatus": 200,
+  "response": {
+    "original": {
+      "filename": "image.jpg",
+      "size": 26054,
+      "width": 384,
+      "height": 256
+    },
+    "scale": 10,
+    "meanAbsoluteDifference": 1.0323
+  },
+  "image": "../ela/00004.jpg"
+}

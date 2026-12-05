@@ -1,0 +1,20 @@
+{
+  "sample": {
+    "dataset": "ai-generated-vs-real",
+    "path": "samples/default/train/0/image/image.jpg",
+    "label": "AiArtData"
+  },
+  "method": "ELA",
+  "httpStatus": 200,
+  "response": {
+    "original": {
+      "filename": "image.jpg",
+      "size": 67022,
+      "width": 880,
+      "height": 440
+    },
+    "scale": 10,
+    "meanAbsoluteDifference": 0.6551
+  },
+  "image": "../ela/00001.jpg"
+}

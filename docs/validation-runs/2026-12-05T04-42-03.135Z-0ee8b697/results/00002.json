@@ -1,0 +1,19 @@
+{
+  "sample": {
+    "dataset": "c2pa",
+    "path": "files/legacy/1.4/image/jpeg/adobe-20220124-A.jpg"
+  },
+  "method": "ELA",
+  "httpStatus": 200,
+  "response": {
+    "original": {
+      "filename": "adobe-20220124-A.jpg",
+      "size": 61720,
+      "width": 1024,
+      "height": 683
+    },
+    "scale": 10,
+    "meanAbsoluteDifference": 0.4944
+  },
+  "image": "../ela/00002.jpg"
+}

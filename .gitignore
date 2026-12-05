@@ -46,6 +46,7 @@ Thumbs.db
 *.tsbuildinfo
 
 # Testing
+/.datasets/
 coverage/
 !/docs/images/coverage/
 

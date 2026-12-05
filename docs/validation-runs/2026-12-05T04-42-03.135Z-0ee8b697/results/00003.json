@@ -1,0 +1,20 @@
+{
+  "sample": {
+    "dataset": "casia-v1",
+    "path": "images/authentic/Au/Au_ani_0001.jpg",
+    "label": "未加工"
+  },
+  "method": "ELA",
+  "httpStatus": 200,
+  "response": {
+    "original": {
+      "filename": "Au_ani_0001.jpg",
+      "size": 16001,
+      "width": 384,
+      "height": 256
+    },
+    "scale": 10,
+    "meanAbsoluteDifference": 0.6891
+  },
+  "image": "../ela/00003.jpg"
+}

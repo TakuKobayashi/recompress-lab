@@ -9,6 +9,8 @@
     "build": "npm run build:frontend && npm run typecheck",
     "build:frontend": "npm run build:docs && vite build",
     "build:docs": "redocly build-docs docs/swagger.yml --output public/api-reference.html --title \"Recompress Lab API Reference\"",
+    "download:datasets": "tsx scripts/download-datasets.ts",
+    "evaluate:datasets": "tsx scripts/evaluate-datasets.ts",
     "typecheck": "tsc --noEmit",
     "deploy": "npm run build && wrangler deploy",
     "deploy:worker": "npm run deploy",

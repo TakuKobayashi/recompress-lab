@@ -113,7 +113,7 @@ function makeRequester(apiOrigin?: string) {
 }
 
 async function evaluate(
-  request: (form: FormData) => Response | Promise<Response>,
+  request: ReturnType<typeof makeRequester> | undefined,
   sample: Sample,
   index: number,
   output: string
@@ -133,29 +133,67 @@ async function evaluate(
     const image = await readFile(join(datasets, sample.dataset, sample.path));
     await writeFile(join(output, originalPath), image);
     original = `[![元画像](./${originalPath})](./${originalPath})<br>${filename}`;
-    const form = new FormData();
-    form.set('image', new File([image], basename(sample.path), { type: mimeTypes[extension] }));
-    const response = await request(form);
-    details.httpStatus = response.status;
-    const body = (await response.json().catch(() => undefined)) as ElaResponse | undefined;
-    if (!response.ok) {
-      const error = typeof body?.error === 'string' ? body.error : response.statusText;
-      throw new Error(`HTTP ${response.status}${error ? ` ${error}` : ''}`);
+    if (!request) {
+      const { analyzeImage } = await import('../src/detection');
+      const { images, ...analysis } = await analyzeImage(image, { includeImages: true });
+      details.analysis = analysis;
+      const artifacts: Record<string, string> = {};
+      const captions = {
+        ela: 'ELA差分',
+        fft: '周波数スペクトル',
+        copyMove: 'Copy-Move対応点',
+        onnx: 'モデル入力',
+        c2pa: 'C2PA',
+      };
+      for (const [method, artifact] of Object.entries(images)) {
+        const name = `${method}/${id}.${artifact.contentType === 'image/jpeg' ? 'jpg' : 'png'}`;
+        await mkdir(join(output, method), { recursive: true });
+        await writeFile(join(output, name), artifact.data);
+        artifacts[method] = `../${name}`;
+      }
+      details.images = artifacts;
+      transformed =
+        Object.entries(artifacts)
+          .map(
+            ([method, path]) =>
+              `[![${captions[method as keyof typeof captions]}](./${path.slice(3)})](./${path.slice(3)})`
+          )
+          .join('<br>') || '—';
+      const describe = ({ score, level }: typeof analysis.editing) => {
+        const grades = { high: '高い', medium: 'ある', low: '低い' };
+        return level ? `${grades[level]} (${score?.toFixed(3)})` : '—';
+      };
+      result = `加工 ${describe(analysis.editing)}<br>生成AI ${describe(analysis.aiGeneration)}`;
+      failed = Object.values(analysis.detectors).some(
+        ({ details }) =>
+          'reason' in details &&
+          (details.reason === 'detector_failed' || details.reason === 'decode_failed')
+      );
+    } else {
+      const form = new FormData();
+      form.set('image', new File([image], basename(sample.path), { type: mimeTypes[extension] }));
+      const response = await request(form);
+      details.httpStatus = response.status;
+      const body = (await response.json().catch(() => undefined)) as ElaResponse | undefined;
+      if (!response.ok) {
+        const error = typeof body?.error === 'string' ? body.error : response.statusText;
+        throw new Error(`HTTP ${response.status}${error ? ` ${error}` : ''}`);
+      }
+      if (!body || typeof body.meanAbsoluteDifference !== 'number') {
+        throw new Error('API 応答に平均絶対差分がありません。');
+      }
+      const { image: artifact, ...responseData } = body;
+      details.response = responseData;
+      if (artifact?.contentType !== 'image/jpeg' || typeof artifact.jpegBase64 !== 'string') {
+        throw new Error('API 応答に JPEG の差分画像がありません。');
+      }
+      const jpeg = Buffer.from(artifact.jpegBase64, 'base64');
+      if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error('差分画像を読み取れません。');
+      await writeFile(join(output, elaPath), jpeg);
+      details.image = `../${elaPath}`;
+      transformed = `[![ELA差分](./${elaPath})](./${elaPath})`;
+      result = `平均絶対差分 ${body.meanAbsoluteDifference}`;
     }
-    if (!body || typeof body.meanAbsoluteDifference !== 'number') {
-      throw new Error('API 応答に平均絶対差分がありません。');
-    }
-    const { image: artifact, ...responseData } = body;
-    details.response = responseData;
-    if (artifact?.contentType !== 'image/jpeg' || typeof artifact.jpegBase64 !== 'string') {
-      throw new Error('API 応答に JPEG の差分画像がありません。');
-    }
-    const jpeg = Buffer.from(artifact.jpegBase64, 'base64');
-    if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error('差分画像を読み取れません。');
-    await writeFile(join(output, elaPath), jpeg);
-    details.image = `../${elaPath}`;
-    transformed = `[![ELA差分](./${elaPath})](./${elaPath})`;
-    result = `平均絶対差分 ${body.meanAbsoluteDifference}`;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     details.error = message;
@@ -163,11 +201,12 @@ async function evaluate(
     failed = true;
     console.error(`${sample.dataset}/${sample.path}: ${message}`);
   }
+  const method = request ? 'ELA' : '統合解析';
   await writeFile(
     join(output, jsonPath),
-    JSON.stringify({ sample, method: 'ELA', ...details }, null, 2) + '\n'
+    JSON.stringify({ sample, method, ...details }, null, 2) + '\n'
   );
-  const row = `| ${markdown(sample.dataset)} | ${original} | ${markdown(sample.label ?? '—')} | ELA | ${result}<br>[JSON](./${jsonPath}) | ${transformed} |`;
+  const row = `| ${markdown(sample.dataset)} | ${original} | ${markdown(sample.label ?? '—')} | ${method} | ${result}<br>[JSON](./${jsonPath}) | ${transformed} |`;
   return { row, failed };
 }
 
@@ -176,6 +215,7 @@ async function main() {
     allowPositionals: true,
     options: {
       'api-origin': { type: 'string' },
+      integrated: { type: 'boolean' },
       match: { type: 'string' },
       limit: { type: 'string' },
       help: { type: 'boolean' },
@@ -183,7 +223,7 @@ async function main() {
   });
   if (values.help) {
     console.log(
-      "npm run evaluate:datasets '--' [<dataset> ...] [--match <prefix>] [--limit <count>] [--api-origin <origin>]"
+      "npm run evaluate:datasets '--' [<dataset> ...] [--match <prefix>] [--limit <count>] [--api-origin <origin> | --integrated]"
     );
     return;
   }
@@ -191,6 +231,8 @@ async function main() {
   if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1)) {
     throw new Error('--limit には正の整数を指定してください。');
   }
+  if (values.integrated && values['api-origin'])
+    throw new Error('--integrated はローカル実行専用です。');
   const installed = (await readdir(datasets, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -205,7 +247,7 @@ async function main() {
   }
   if (!samples.length)
     throw new Error('対象画像がありません。画像を取得するか、アーカイブから展開してください。');
-  const request = makeRequester(values['api-origin']);
+  const request = values.integrated ? undefined : makeRequester(values['api-origin']);
   const run = `${new Date().toISOString().replaceAll(':', '-')}-${randomUUID().slice(0, 8)}`;
   const output = join(root, 'docs', 'validation-runs', run);
   for (const folder of ['original', 'ela', 'results']) {
@@ -214,13 +256,17 @@ async function main() {
   const lines = [
     '# 画像検証結果',
     '',
-    values['api-origin']
-      ? `実行先は ${markdown(new URL(values['api-origin']).origin)} の \`/api/ela\` です。`
-      : 'ローカルの `/api/ela` を実行しました。',
+    values.integrated
+      ? 'ローカルの統合検知を実行しました。'
+      : values['api-origin']
+        ? `実行先は ${markdown(new URL(values['api-origin']).origin)} の \`/api/ela\` です。`
+        : 'ローカルの `/api/ela` を実行しました。',
     '',
-    '配布元ラベルは入力画像の情報です。ELA の平均絶対差分は加工判定を表しません。',
+    values.integrated
+      ? '配布元ラベルは入力画像の情報です。各手法のスコアと使用した判定境界は JSON で確認できます。'
+      : '配布元ラベルは入力画像の情報です。ELA の平均絶対差分は加工判定を表しません。',
     '',
-    '| データセット | 元画像 | 配布元ラベル | 処理 | API の結果 | 変換後の画像 |',
+    '| データセット | 元画像 | 配布元ラベル | 処理 | 結果 | 変換後の画像 |',
     '| --- | --- | --- | --- | --- | --- |',
   ];
   let failures = 0;

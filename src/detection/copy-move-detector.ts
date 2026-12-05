@@ -1,4 +1,4 @@
-import type { JimpInstance } from 'jimp';
+import { Jimp, type JimpInstance } from 'jimp';
 import jsfeat, { type Keypoint, type Matrix } from 'jsfeat';
 import type { DetectionResult } from './types';
 
@@ -206,10 +206,10 @@ async function matchImage(input: JimpInstance, matches: Match[]) {
 }
 
 export async function copyMoveDetector(
-  input: JimpInstance,
+  input: Pick<JimpInstance, 'bitmap'>,
   includeImage = false
 ): Promise<DetectionResult> {
-  const view = input.clone();
+  const view = new Jimp(input.bitmap).clone();
   const factor = Math.min(1, maxSize / Math.max(view.width, view.height));
   if (factor < 1)
     view.resize({

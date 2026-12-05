@@ -63,10 +63,10 @@ async function spectrumImage(power: Float64Array) {
 }
 
 export async function fftDetector(
-  input: JimpInstance,
+  input: Pick<JimpInstance, 'bitmap'>,
   includeImage = false
 ): Promise<DetectionResult> {
-  const { data } = input.clone().resize({ w: size, h: size }).greyscale().bitmap;
+  const { data } = new Jimp(input.bitmap).clone().resize({ w: size, h: size }).greyscale().bitmap;
   let sum = 0;
   let squared = 0;
   for (let i = 0; i < data.length; i += 4) {

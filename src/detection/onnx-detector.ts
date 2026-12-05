@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import type { JimpInstance } from 'jimp';
+import { Jimp, type JimpInstance } from 'jimp';
 import type { InferenceSession } from 'onnxruntime-web';
 import type { DetectionResult } from './types';
 
@@ -82,7 +82,7 @@ function probabilitiesOf(data: Float32Array | Float64Array, type: OnnxOptions['o
 }
 
 export function onnxDetector(
-  input: JimpInstance,
+  input: Pick<JimpInstance, 'bitmap'>,
   options: OnnxOptions = {},
   includeImage = false
 ): Promise<DetectionResult<OnnxDetails>> {
@@ -103,7 +103,7 @@ export function onnxDetector(
     const outputName = options.outputName ?? session.outputNames[0];
     if (!session.outputNames.includes(outputName))
       throw new Error('ONNX outputName does not exist in the model.');
-    const preview = input.clone().resize({ w: size, h: size });
+    const preview = new Jimp(input.bitmap).clone().resize({ w: size, h: size });
     const inputShape = [1, 3, size, size];
     const tensor = new runtime.Tensor('float32', nchw(preview.bitmap.data, size), inputShape);
     const output = (await session.run({ [session.inputNames[0]]: tensor }, [outputName]))[

@@ -63,3 +63,5 @@ npm run evaluate:datasets '--' casia-v1 --match images/tampered/ --limit 10 --ap
 対象は展開済みの JPEG・PNG です。マスクや C2PA のマニフェスト付属画像は対象外です。Parquet だけを取得したデータセットは、画像を展開するか、対応するデータセットを `--samples` で取得してください。
 
 実行のたびに `docs/validation-runs/<実行ID>/report.md` を生成します。同じフォルダーに元画像、変換後の JPEG、画像ごとの JSON を置くため、まとめて Git に追加すれば GitHub でも表の画像とリンクを開けます。JSON の画像本体は別ファイルに保存します。失敗した画像も一覧に残し、残りの画像を処理した後に終了コード 1 を返します。
+
+`--integrated` を指定すると、C2PA・EXIFとELA・FFT・Copy-Move・ONNX のローカル統合検知を使います。各手法の可視化画像と詳細 JSON も同じ表に出力します。[統合検知の設定とモデル形式](./image-detection.md)

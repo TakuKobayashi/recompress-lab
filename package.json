@@ -48,6 +48,7 @@
     "image-size": "^2.2.0",
     "jimp": "^1.6.0",
     "jsfeat": "^0.0.8",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   }

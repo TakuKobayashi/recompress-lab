@@ -37,6 +37,7 @@
   },
   "type": "module",
   "dependencies": {
+    "@contentauth/c2pa-node": "^0.12.3",
     "@hono/aws-lambda": "^1.0.2",
     "@hono/node-server": "^2.1.11",
     "@tanstack/react-router": "1.170.46",
